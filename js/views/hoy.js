@@ -99,7 +99,6 @@ function before(trip, at) {
     </section>
 
     ${trip.insurance ? insuranceCard(trip.insurance, { compact: true }) : ''}
-    ${kuliCard()}
 
     <section class="card">
       <h2 class="card-title">Antes de salir</h2>
@@ -138,7 +137,6 @@ function during(trip, at, date) {
     ${agendaCard(day)}
     ${tomorrow ? tomorrowLine(tomorrow) : ''}
     ${nf && !flightSoon ? nfCard : ''}
-    ${kuliCard()}
     ${trip.insurance ? insuranceCard(trip.insurance, { compact: true }) : ''}`;
 }
 
@@ -155,18 +153,6 @@ function after(trip) {
 }
 
 // ===== Tarjetas propias de Hoy =====
-
-// Abre la app Kuli Kuli instalada en el móvil (Android). Si no está, lleva a Google Play.
-const KULI_URL = 'intent://#Intent;package=io.iftech.bistrobridge;S.browser_fallback_url=https%3A%2F%2Fplay.google.com%2Fstore%2Fapps%2Fdetails%3Fid%3Dio.iftech.bistrobridge;end';
-
-function kuliCard() {
-  return `
-    <section class="card">
-      <h2 class="card-title">Kuli Kuli</h2>
-      <p class="muted small">Para pedir en restaurantes y traducir menús.</p>
-      <div class="btn-row"><a class="btn btn-primary" href="${KULI_URL}">Abrir Kuli Kuli</a></div>
-    </section>`;
-}
 
 function checkoutCard(s) {
   return `

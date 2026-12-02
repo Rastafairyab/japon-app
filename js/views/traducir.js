@@ -11,6 +11,8 @@ const DIRS = {
 };
 const HISTORY_KEY = 'traducir.historial';
 const HISTORY_MAX = 15;
+// Abre la app Kuli Kuli instalada en el móvil (Android). Si no está, lleva a Google Play.
+const KULI_URL = 'intent://#Intent;package=io.iftech.bistrobridge;S.browser_fallback_url=https%3A%2F%2Fplay.google.com%2Fstore%2Fapps%2Fdetails%3Fid%3Dio.iftech.bistrobridge;end';
 
 const state = {
   dir: readPref('traducir.dir', 'es-ja'),
@@ -91,6 +93,12 @@ function render() {
       <div class="btn-row">
         <a class="btn" href="${esc(googleTranslateUrl(state.text, d.from, d.to))}" target="_blank" rel="noopener" data-act="gt">Abrir en Google Traductor</a>
       </div>
+    </section>
+
+    <section class="card">
+      <h2 class="card-title">Kuli Kuli</h2>
+      <p class="muted small">Para pedir en restaurantes y traducir menús.</p>
+      <div class="btn-row"><a class="btn btn-primary" href="${KULI_URL}">Abrir Kuli Kuli</a></div>
     </section>
 
     ${historyHTML()}
