@@ -13,7 +13,7 @@ const HISTORY_KEY = 'traducir.historial';
 const HISTORY_MAX = 15;
 // Kuli Kuli: el botón la abre (Android; si no está, lleva a Google Play). Texto y fotos
 // se le pasan con el menú de compartir del móvil: Chrome no deja mandárselos directamente.
-const KULI_URL = 'intent://#Intent;package=io.iftech.bistrobridge;S.browser_fallback_url=https%3A%2F%2Fplay.google.com%2Fstore%2Fapps%2Fdetails%3Fid%3Dio.iftech.bistrobridge;end';
+const KULI_URL = 'intent://page.kuli#Intent;scheme=kulikuli;package=io.iftech.bistrobridge;S.browser_fallback_url=https%3A%2F%2Fplay.google.com%2Fstore%2Fapps%2Fdetails%3Fid%3Dio.iftech.bistrobridge;end';
 
 const state = {
   dir: readPref('traducir.dir', 'es-ja'),
@@ -124,7 +124,7 @@ function kuliHTML() {
     <section class="card" id="kuli-card">
       <h2 class="card-title">Kuli Kuli</h2>
       <p class="muted small">Para pedir en restaurantes y traducir menús.${canShare
-        ? ' «Enviar» abre el menú de compartir: elige Kuli Kuli.' : ''}</p>
+        ? ' «Enviar texto» manda el texto en japonés. Al enviar se abre el menú de compartir: elige Kulikuli Translate.' : ''}</p>
       <div class="btn-row">
         <a class="btn btn-primary" href="${KULI_URL}">Abrir Kuli Kuli</a>
         ${canShare ? `<button type="button" data-act="kuli-text">Enviar texto</button>
@@ -138,6 +138,13 @@ function kuliHTML() {
           <button type="button" data-act="kuli-photo-clear">Quitar</button>
         </div>` : ''}
     </section>`;
+}
+
+// Texto en japonés para Kuli Kuli: lo escrito en «日本語 → Español» o la traducción al japonés.
+function kuliJapaneseText() {
+  if (state.dir === 'ja-es') return state.text.trim() || (state.result?.dir === 'ja-es' ? state.result.src : '');
+  const r = state.result;
+  return r && r.dir === 'es-ja' && r.src === state.text.trim() ? r.out : '';
 }
 
 function clearPhoto() {
@@ -268,8 +275,13 @@ async function onClick(e) {
       break;
     }
     case 'kuli-text': {
-      const text = state.text.trim() || state.result?.src || '';
-      if (!text) { toast('Escribe arriba lo que quieres traducir'); root.querySelector('#tr-input')?.focus(); return; }
+      // Kuli Kuli traduce al español, así que le pasamos el texto en japonés.
+      const text = kuliJapaneseText();
+      if (!text) {
+        toast(state.dir === 'es-ja' ? 'Pulsa primero Traducir: se envía el texto en japonés' : 'Escribe arriba el texto en japonés');
+        if (state.dir === 'ja-es') root.querySelector('#tr-input')?.focus();
+        return;
+      }
       shareToKuli({ text });
       break;
     }
