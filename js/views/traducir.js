@@ -11,7 +11,8 @@ const DIRS = {
 };
 const HISTORY_KEY = 'traducir.historial';
 const HISTORY_MAX = 15;
-// Abre la app Kuli Kuli instalada en el móvil (Android). Si no está, lleva a Google Play.
+// Kuli Kuli: el botón la abre (Android; si no está, lleva a Google Play). Texto y fotos
+// se le pasan con el menú de compartir del móvil: Chrome no deja mandárselos directamente.
 const KULI_URL = 'intent://#Intent;package=io.iftech.bistrobridge;S.browser_fallback_url=https%3A%2F%2Fplay.google.com%2Fstore%2Fapps%2Fdetails%3Fid%3Dio.iftech.bistrobridge;end';
 
 const state = {
@@ -19,6 +20,7 @@ const state = {
   text: '',
   result: null,      // { src, out, dir }
   busy: false,
+  photo: null,       // { file, url } foto de la carta para pasar a Kuli Kuli
 };
 if (!DIRS[state.dir]) state.dir = 'es-ja';
 
@@ -41,10 +43,20 @@ export default {
     root.addEventListener('keydown', (e) => {
       if (e.target.id === 'tr-input' && e.key === 'Enter' && (e.ctrlKey || e.metaKey)) doTranslate();
     });
+    root.addEventListener('change', (e) => {
+      if (e.target.id !== 'kuli-photo-input') return;
+      const file = e.target.files?.[0];
+      if (!file) return;
+      clearPhoto();
+      state.photo = { file, url: URL.createObjectURL(file) };
+      render();
+      root.querySelector('#kuli-card')?.scrollIntoView({ block: 'center' });
+    });
     window.addEventListener('online', render);
     window.addEventListener('offline', render);
   },
   unmount() {
+    clearPhoto();
     rec?.stop();
     stopSpeaking();
     window.removeEventListener('online', render);
@@ -95,11 +107,7 @@ function render() {
       </div>
     </section>
 
-    <section class="card">
-      <h2 class="card-title">Kuli Kuli</h2>
-      <p class="muted small">Para pedir en restaurantes y traducir menús.</p>
-      <div class="btn-row"><a class="btn btn-primary" href="${KULI_URL}">Abrir Kuli Kuli</a></div>
-    </section>
+    ${kuliHTML()}
 
     ${historyHTML()}
 
@@ -107,6 +115,43 @@ function render() {
       No escribas datos personales como números de documentos o tarjetas.</p>`;
 
   renderSuggestions();
+}
+
+function kuliHTML() {
+  const canShare = typeof navigator.share === 'function';
+  const p = state.photo;
+  return `
+    <section class="card" id="kuli-card">
+      <h2 class="card-title">Kuli Kuli</h2>
+      <p class="muted small">Para pedir en restaurantes y traducir menús.${canShare
+        ? ' «Enviar» abre el menú de compartir: elige Kuli Kuli.' : ''}</p>
+      <div class="btn-row">
+        <a class="btn btn-primary" href="${KULI_URL}">Abrir Kuli Kuli</a>
+        ${canShare ? `<button type="button" data-act="kuli-text">Enviar texto</button>
+          <label class="btn" for="kuli-photo-input">Foto de la carta</label>` : ''}
+      </div>
+      <input type="file" id="kuli-photo-input" accept="image/*" capture="environment" hidden>
+      ${p ? `
+        <img class="kuli-photo" src="${p.url}" alt="Foto para enviar a Kuli Kuli">
+        <div class="btn-row">
+          <button type="button" class="btn-primary" data-act="kuli-photo">Enviar foto a Kuli Kuli</button>
+          <button type="button" data-act="kuli-photo-clear">Quitar</button>
+        </div>` : ''}
+    </section>`;
+}
+
+function clearPhoto() {
+  if (state.photo) URL.revokeObjectURL(state.photo.url);
+  state.photo = null;
+}
+
+async function shareToKuli(data) {
+  try {
+    if (data.files && !navigator.canShare?.(data)) throw new Error('Este móvil no deja compartir fotos desde aquí.');
+    await navigator.share(data);
+  } catch (err) {
+    if (err?.name !== 'AbortError') toast(err.message || 'No se pudo compartir', { error: true });
+  }
 }
 
 function resultHTML() {
@@ -222,6 +267,18 @@ async function onClick(e) {
       window.scrollTo(0, 0);
       break;
     }
+    case 'kuli-text': {
+      const text = state.text.trim() || state.result?.src || '';
+      if (!text) { toast('Escribe arriba lo que quieres traducir'); root.querySelector('#tr-input')?.focus(); return; }
+      shareToKuli({ text });
+      break;
+    }
+    case 'kuli-photo':
+      if (state.photo) shareToKuli({ files: [state.photo.file] });
+      break;
+    case 'kuli-photo-clear':
+      clearPhoto(); render();
+      break;
     case 'clear-history':
       writeHistory([]); render();
       break;
